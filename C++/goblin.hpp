@@ -1,0 +1,27 @@
+#pragma once
+
+#include "base_enemy.hpp"
+
+class Goblin : public BaseEnemy
+{
+private:
+    int m_agility{ 1 };
+
+public:
+    Goblin(std::string_view name, int health, int damage, int agility, std::shared_ptr<Loot> loot);
+    Goblin();
+    Goblin(const Goblin& other);
+    Goblin(Goblin&& other) noexcept;
+    Goblin& operator=(const Goblin& other);
+    Goblin& operator=(Goblin&& other) noexcept;
+    ~Goblin() override;
+
+    [[nodiscard]] int CalculateAttackDamage() const override;
+    [[nodiscard]] std::unique_ptr<BaseEnemy> Clone() const override;
+    [[nodiscard]] std::string Describe() const override;
+
+    [[nodiscard]] int GetAgility() const
+    {
+        return m_agility;
+    }
+};
