@@ -13,7 +13,7 @@ public class Level {
         System.out.println("Создан уровень: " + this.name);
     }
 
-    public void placeEnemyInLevel(Enemy enemy) {
+    public void placeEnemyInLevel(BaseEnemy enemy) {
         this.room.setEnemy(enemy);
     }
 
