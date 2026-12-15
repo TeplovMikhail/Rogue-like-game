@@ -3,8 +3,15 @@
 #include <iostream>
 #include <utility>
 
-Boss::Boss(std::string_view name, int health, int damage, std::string_view title, int rageMultiplier, std::shared_ptr<Loot> loot)
-    : BaseEnemy{ name, health, damage, std::move(loot) }
+Boss::Boss(
+    std::string_view name,
+    int health,
+    int damage,
+    std::string_view title,
+    int rageMultiplier,
+    std::shared_ptr<Loot> loot,
+    std::unique_ptr<IAttackStrategy> strategy)
+    : BaseEnemy{ name, health, damage, std::move(loot), std::move(strategy) }
     , m_title{ title.empty() ? "Владыка" : title }
     , m_rageMultiplier{ rageMultiplier > 0 ? rageMultiplier : 1 }
 {
@@ -59,14 +66,14 @@ Boss& Boss::operator=(Boss&& other) noexcept
     return *this;
 }
 
-Boss::~Boss()
+Boss::~Boss() noexcept
 {
     std::cout << "  [Деструктор ~Boss] #" << GetId() << "\n";
 }
 
 int Boss::CalculateAttackDamage() const
 {
-    return GetDamage() * m_rageMultiplier;
+    return ComputeStrategyDamage(GetDamage() * (m_rageMultiplier - 1));
 }
 
 std::unique_ptr<BaseEnemy> Boss::Clone() const
@@ -78,5 +85,16 @@ std::string Boss::Describe() const
 {
     return "=== БОСС === " + m_title + " | " + FormatHeader()
            + " | Ярость x" + std::to_string(m_rageMultiplier)
+           + " | Стратегия: " + GetStrategyName()
            + " (удар: " + std::to_string(CalculateAttackDamage()) + ")";
+}
+
+void Boss::ReceiveDamage(int amount)
+{
+    TakeDamage(amount);
+}
+
+bool Boss::CanReceiveDamage() const noexcept
+{
+    return IsAlive();
 }
