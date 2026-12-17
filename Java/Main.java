@@ -1,6 +1,4 @@
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 
 public class Main {
     private static void strikeThroughInterface(Damageable target, int amount) {
@@ -10,88 +8,51 @@ public class Main {
         target.receiveDamage(amount);
     }
 
-    private static String parseEnemyTag(String rawTag) {
-        String result = "[Тег] ";
-        int colonPos = rawTag.indexOf(':');
-        if (colonPos != -1) {
-            String category = rawTag.substring(0, colonPos);
-            String value = rawTag.substring(colonPos + 1);
-            if ("BOSS".equals(category)) {
-                result += "Опасный босс -> ";
-            } else {
-                result += "Обычный монстр -> ";
-            }
-            result += value;
-        } else {
-            result += rawTag;
-        }
-        return result;
-    }
-
     public static void main(String[] args) {
-        System.out.println("1. ИНТЕРФЕЙС, НАСЛЕДОВАНИЕ И ВЫЗОВ ЧЕРЕЗ ИНТЕРФЕЙС");
-        Goblin goblin = new Goblin("Нага", 30, 4, 6, new Loot("Ржавый кинжал", 10), new StandardAttackStrategy());
-        Boss boss = new Boss("Азгор", 200, 25, "Хранитель врат", 2, new Loot("Руна огня", 1000), new StandardAttackStrategy());
+        Goblin goblin = new Goblin("Гоблин", 40, 6, 4, new Loot("Кинжал", 15), new StandardAttackStrategy());
+        Boss boss = new Boss("Азгор", 120, 20, "Хранитель", 2, new Loot("Руна", 500), new StandardAttackStrategy());
 
-        strikeThroughInterface(goblin, 10);
-        strikeThroughInterface(boss, 25);
+        try (DungeonLog log = new DungeonLog("ЛР 6 — Статический полиморфизм (Java)")) {
+            System.out.println("1. Перегрузка методов findEnemy");
+            List<BaseEnemy> enemies = List.of(goblin, boss);
+            BaseEnemy foundByName = CombatActions.findEnemy(enemies, "Азгор");
+            BaseEnemy foundById = CombatActions.findEnemy(enemies, goblin.getId());
+            System.out.println("По имени: " + (foundByName != null ? foundByName : "не найден"));
+            System.out.println("По ID #" + goblin.getId() + ": " + (foundById != null ? foundById : "не найден"));
+            log.write("Поиск по имени и ID выполнен");
 
-        System.out.println("\n2. РАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ");
-        BaseEnemy polymorphicEnemy = boss;
-        System.out.println("Раннее связывание:  " + BaseEnemy.staticBindingKind());
-        System.out.println("Позднее связывание: " + polymorphicEnemy.describe());
+            System.out.println("\n2. Значимый класс Gold и методы вместо операторов");
+            Gold baseReward = Gold.of(15);
+            Gold bonusReward = Gold.of(2, 50);
+            Gold totalReward = baseReward.times(2).plus(bonusReward).plus(Gold.of(0, 75));
+            System.out.println("Награда (15,00 * 2 + 2,50 + 0,75) = " + totalReward);
+            System.out.println("bonusReward.compareTo(baseReward) < 0: " + (bonusReward.compareTo(baseReward) < 0));
+            System.out.println("baseReward.equals(Gold.of(15, 0)): " + baseReward.equals(Gold.of(15, 0)));
+            log.write("Итоговая награда: " + totalReward);
 
-        System.out.println("\n3. ПРОВЕРКА ТИПА (instanceof)");
-        Object[] candidates = { goblin, boss, new Loot("Сундук", 50) };
-        for (Object item : candidates) {
-            if (item instanceof Damageable damageable) {
-                System.out.println("  Поддерживает Damageable, можно бить: " + damageable.canReceiveDamage());
-            } else {
-                System.out.println("  Не поддерживает Damageable: " + item);
+            System.out.println("\n3. Аналог дружественных функций и полиморфный toString()");
+            for (BaseEnemy enemy : enemies) {
+                System.out.println("  " + enemy);
             }
+
+            System.out.println("\n4. Обобщённый метод MathUtils.calculatePercent");
+            System.out.println("Доля урона (Integer): " + MathUtils.calculatePercent(goblin.getDamage(), boss.getDamage()) + "%");
+            System.out.println("Процент награды (Double): " + MathUtils.calculatePercent(12.5, 50.0) + "%");
+            // MathUtils.calculatePercent("10", "20"); // ошибка компиляции: String не extends Number
+
+            System.out.println("\n5. Обобщённый класс CombatRoster<T extends Damageable>");
+            CombatRoster<Goblin> goblins = new CombatRoster<>("Отряд гоблинов");
+            goblins.add(new Goblin("Скит", 30, 5, 6, new Loot("Кольцо", 10)));
+            goblins.add(new Goblin("Зуб", 25, 4, 5, new Loot("Клык", 5)));
+            strikeThroughInterface(goblins.get(0), 30);
+            System.out.println(CombatActions.inspectRosterSummary(goblins));
+
+            CombatRoster<Damageable> allTargets = new CombatRoster<>("Все цели");
+            allTargets.add(new Boss("Моргот", 200, 30, "Тень", 2, new Loot("Корона", 1000)));
+            allTargets.absorbAll(goblins);
+            System.out.println(CombatActions.inspectRosterSummary(allTargets));
+            System.out.println("В отряде гоблинов осталось: " + goblins.size());
+            log.write("Объединение отрядов завершено");
         }
-
-        System.out.println("\n4. СОРТИРОВКА ПО СТАНДАРТНОМУ ИНТЕРФЕЙСУ Comparable");
-        BaseEnemy[] roster = {
-            new Goblin("Гоблин-страж", 30, 5, 4, new Loot("Монета", 5)),
-            new Goblin("Альфа-гоблин", 40, 7, 6, new Loot("Кинжал", 25)),
-            boss
-        };
-        Arrays.sort(roster);
-        for (BaseEnemy enemy : roster) {
-            System.out.println("  - " + enemy.getName());
-        }
-
-        System.out.println("\n5. КОНФИГУРИРОВАНИЕ ПОВЕДЕНИЯ");
-        System.out.println("До смены стратегии: " + boss.describe());
-        boss.setAttackStrategy(new BerserkAttackStrategy(3));
-        System.out.println("После смены стратегии: " + boss.describe());
-
-        System.out.println("\n6. ИСКЛЮЧЕНИЯ И БЛОК finally");
-        Room room = new Room();
-        room.setEnemy(goblin);
-        int attackAttempts = 0;
-        try {
-            attackAttempts++;
-            room.attackEnemy(20);
-            attackAttempts++;
-            room.attackEnemy(10);
-        } catch (TargetDefeatedException e) {
-            System.out.println("[Перехвачено TargetDefeatedException] " + e.getMessage());
-        } catch (InvalidCombatActionException e) {
-            System.out.println("[Перехвачено InvalidCombatActionException] " + e.getMessage());
-        } finally {
-            System.out.println("[finally] Серия атак завершена. Попыток выполнено: " + attackAttempts);
-        }
-
-        System.out.println("\n7. СРАВНЕНИЕ equals/hashCode И СТАТИКА");
-        Goblin g1 = new Goblin("Разведчик", 20, 4, 5, new Loot("Клык", 5));
-        Goblin g2 = new Goblin(g1);
-        Set<BaseEnemy> uniqueEnemies = new HashSet<>();
-        uniqueEnemies.add(g1);
-        uniqueEnemies.add(g2);
-        System.out.println("g1.equals(g2): " + g1.equals(g2) + ", размер HashSet: " + uniqueEnemies.size());
-        System.out.println(parseEnemyTag("BOSS:Древний лич"));
-        System.out.println("Всего создано врагов за сессию: " + BaseEnemy.getTotalCreated());
     }
 }
