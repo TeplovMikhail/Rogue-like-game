@@ -39,9 +39,7 @@ BaseEnemy::BaseEnemy(const BaseEnemy& other)
     , m_health{ other.m_health }
     , m_damage{ other.m_damage }
     , m_loot{ other.m_loot ? std::make_shared<Loot>(*other.m_loot) : std::make_shared<Loot>() }
-    , m_strategy{ other.m_strategy
-          ? std::make_unique<StandardAttackStrategy>() // или клонирующий метод в IAttackStrategy
-          : std::make_unique<StandardAttackStrategy>() }
+    , m_strategy{ std::make_unique<StandardAttackStrategy>() }
 {}
 
 BaseEnemy& BaseEnemy::operator=(const BaseEnemy& other)
@@ -61,6 +59,18 @@ BaseEnemy& BaseEnemy::operator=(const BaseEnemy& other)
 BaseEnemy::~BaseEnemy() noexcept
 {
     std::cout << "[Деструктор ~BaseEnemy] #" << m_id << " " << m_name << "\n";
+}
+
+std::string BaseEnemy::FormatHeader() const
+{
+    return "#" + std::to_string(m_id) + " " + m_name
+           + " (HP: " + std::to_string(m_health)
+           + ", базовый урон: " + std::to_string(m_damage) + ")";
+}
+
+std::string BaseEnemy::Describe() const
+{
+    return FormatHeader() + ", лут: " + (m_loot ? m_loot->Describe() : "нет");
 }
 
 void BaseEnemy::SetAttackStrategy(std::unique_ptr<IAttackStrategy> strategy)
@@ -102,4 +112,14 @@ void BaseEnemy::TakeDamage(int damage)
     {
         std::cout << m_name << " повержен!\n";
     }
+}
+
+void BaseEnemy::EnterRoom(Room& room) const
+{
+    room.AnnounceVisitor(*this);
+}
+
+std::ostream& operator<<(std::ostream& out, const BaseEnemy& enemy)
+{
+    return out << enemy.Describe();
 }

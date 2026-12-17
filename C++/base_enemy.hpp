@@ -4,6 +4,7 @@
 #include "loot.hpp"
 
 #include <memory>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -61,4 +62,11 @@ public:
     [[nodiscard]] int GetHealth() const noexcept { return m_health; }
     [[nodiscard]] int GetDamage() const noexcept { return m_damage; }
     [[nodiscard]] std::shared_ptr<Loot> GetLoot() const noexcept { return m_loot; }
+
+
+    [[nodiscard]] bool operator==(const BaseEnemy& other) const noexcept { return m_id == other.m_id; }
+    [[nodiscard]] auto operator<=>(const BaseEnemy& other) const noexcept { return m_id <=> other.m_id; }
 };
+
+
+std::ostream& operator<<(std::ostream& out, const BaseEnemy& enemy);

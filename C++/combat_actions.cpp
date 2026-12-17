@@ -26,3 +26,27 @@ void TryStrikeEnemy(BaseEnemy& enemy, int amount)
     }
     InflictDirectHit(*damageable, amount);
 }
+
+const BaseEnemy* FindEnemy(const EnemyList& enemies, std::string_view name)
+{
+    for (const auto& enemy : enemies)
+    {
+        if (enemy && enemy->GetName() == name)
+        {
+            return enemy.get();
+        }
+    }
+    return nullptr;
+}
+
+const BaseEnemy* FindEnemy(const EnemyList& enemies, int id)
+{
+    for (const auto& enemy : enemies)
+    {
+        if (enemy && enemy->GetId() == id)
+        {
+            return enemy.get();
+        }
+    }
+    return nullptr;
+}
