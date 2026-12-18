@@ -1,6 +1,7 @@
 #include "combat_actions.hpp"
 #include "game_exceptions.hpp"
 
+#include <algorithm>
 #include <iostream>
 
 void InflictDirectHit(IDamageable& target, int amount)
@@ -29,24 +30,16 @@ void TryStrikeEnemy(BaseEnemy& enemy, int amount)
 
 const BaseEnemy* FindEnemy(const EnemyList& enemies, std::string_view name)
 {
-    for (const auto& enemy : enemies)
-    {
-        if (enemy && enemy->GetName() == name)
-        {
-            return enemy.get();
-        }
-    }
-    return nullptr;
+    const auto found = std::ranges::find_if(enemies, [name](const auto& enemy) {
+        return enemy && enemy->GetName() == name;
+    });
+    return found != enemies.end() ? found->get() : nullptr;
 }
 
 const BaseEnemy* FindEnemy(const EnemyList& enemies, int id)
 {
-    for (const auto& enemy : enemies)
-    {
-        if (enemy && enemy->GetId() == id)
-        {
-            return enemy.get();
-        }
-    }
-    return nullptr;
+    const auto found = std::ranges::find_if(enemies, [id](const auto& enemy) {
+        return enemy && enemy->GetId() == id;
+    });
+    return found != enemies.end() ? found->get() : nullptr;
 }
