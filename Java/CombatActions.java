@@ -10,22 +10,20 @@ public final class CombatActions {
         if (name == null) {
             return null;
         }
-        for (BaseEnemy enemy : enemies) {
-            if (enemy != null && name.equals(enemy.getName())) {
-                return enemy;
-            }
-        }
-        return null;
+        return enemies.stream()
+                .filter(enemy -> enemy != null && name.equals(enemy.getName()))
+                .map(enemy -> (BaseEnemy) enemy)
+                .findFirst()
+                .orElse(null);
     }
 
     public static BaseEnemy findEnemy(List<? extends BaseEnemy> enemies, int id) {
         Objects.requireNonNull(enemies, "enemies");
-        for (BaseEnemy enemy : enemies) {
-            if (enemy != null && enemy.getId() == id) {
-                return enemy;
-            }
-        }
-        return null;
+        return enemies.stream()
+                .filter(enemy -> enemy != null && enemy.getId() == id)
+                .map(enemy -> (BaseEnemy) enemy)
+                .findFirst()
+                .orElse(null);
     }
 
     static String inspectRosterSummary(CombatRoster<?> roster) {

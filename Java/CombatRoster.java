@@ -29,13 +29,13 @@ public class CombatRoster<T extends Damageable> {
     }
 
     public int countAlive() {
-        int count = 0;
-        for (T member : members) {
-            if (member.canReceiveDamage()) {
-                count++;
-            }
-        }
-        return count;
+        return (int) members.stream()
+                .filter(member -> member != null && member.canReceiveDamage())
+                .count();
+    }
+
+    public void removeDefeated() {
+        members.removeIf(member -> member == null || !member.canReceiveDamage());
     }
 
     public List<T> releaseAll() {
