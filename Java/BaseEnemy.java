@@ -1,6 +1,6 @@
 import java.util.Objects;
 
-public abstract class BaseEnemy {
+public abstract class BaseEnemy implements Comparable<BaseEnemy> {
     private static int createdCount = 0;
 
     private final int id;
@@ -8,8 +8,9 @@ public abstract class BaseEnemy {
     private int health;
     private int damage;
     private Loot loot;
+    private AttackStrategy attackStrategy;
 
-    public BaseEnemy(String name, int health, int damage, Loot loot) {
+    public BaseEnemy(String name, int health, int damage, Loot loot, AttackStrategy attackStrategy) {
         this.id = nextId();
         this.name = (name == null || name.isBlank()) ? "Безымянный" : name;
 
@@ -28,11 +29,16 @@ public abstract class BaseEnemy {
         }
 
         this.loot = (loot != null) ? loot : new Loot();
+        this.attackStrategy = Objects.requireNonNullElseGet(attackStrategy, StandardAttackStrategy::new);
         System.out.println("[Конструктор BaseEnemy] #" + this.id + " " + this.name + " (HP: " + this.health + ")");
     }
 
+    public BaseEnemy(String name, int health, int damage, Loot loot) {
+        this(name, health, damage, loot, new StandardAttackStrategy());
+    }
+
     public BaseEnemy() {
-        this("Безымянный", 1, 0, new Loot());
+        this("Безымянный", 1, 0, new Loot(), new StandardAttackStrategy());
     }
 
     protected BaseEnemy(BaseEnemy other) {
@@ -41,7 +47,13 @@ public abstract class BaseEnemy {
         this.health = other.health;
         this.damage = other.damage;
         this.loot = new Loot(other.loot);
+        this.attackStrategy = other.attackStrategy != null ? other.attackStrategy : new StandardAttackStrategy();
         System.out.println("[Копирование BaseEnemy] #" + this.id + " (копия #" + other.id + ")");
+    }
+
+    // Раннее связывание в Java: static-метод привязывается по типу класса на этапе компиляции
+    public static String staticBindingKind() {
+        return "BaseEnemy (раннее связывание через static)";
     }
 
     public static int nextId() {
@@ -55,25 +67,45 @@ public abstract class BaseEnemy {
     public abstract int calculateAttackDamage();
     public abstract BaseEnemy copy();
 
+    public void setAttackStrategy(AttackStrategy attackStrategy) {
+        if (attackStrategy == null) {
+            throw new InvalidCombatActionException("стратегия атаки не может быть null");
+        }
+        this.attackStrategy = attackStrategy;
+    }
+
+    public String getStrategyName() {
+        return attackStrategy.getStrategyName();
+    }
+
+    protected int computeWithStrategy(int bonus) {
+        return attackStrategy.computeDamage(damage, bonus);
+    }
+
+    // Позднее связывание в Java: обычный метод экземпляра выбирается по реальному типу объекта
     public String describe() {
-        return formatHeader() + ", базовый урон: " + damage;
+        return formatHeader()
+                + ", базовый урон: " + damage
+                + ", стратегия: " + attackStrategy.getStrategyName();
     }
 
     protected String formatHeader() {
         return "[#" + id + "] " + name + " (HP: " + health + ", Добыча: " + loot.describe() + ")";
     }
 
-    public void takeDamage(int damage) {
-        if (damage < 0) {
-            return;
+    public void takeDamage(int amount) {
+        if (amount <= 0) {
+            throw new InvalidCombatActionException("урон должен быть больше 0");
         }
-        this.health -= damage;
-        System.out.println(this.name + " получил " + damage + " урона. Осталось HP: " + this.health);
+        if (!isAlive()) {
+            throw new TargetDefeatedException(name);
+        }
+        this.health -= amount;
+        System.out.println(this.name + " получил " + amount + " урона. Осталось HP: " + this.health);
         if (this.health <= 0) {
             System.out.println(this.name + " повержен!");
         }
     }
-
 
     public void enterRoom(Room room) {
         if (room != null) {
@@ -103,6 +135,11 @@ public abstract class BaseEnemy {
 
     public Loot getLoot() {
         return loot;
+    }
+
+    @Override
+    public int compareTo(BaseEnemy other) {
+        return this.name.compareTo(other.name);
     }
 
     @Override

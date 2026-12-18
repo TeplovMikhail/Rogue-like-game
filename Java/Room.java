@@ -25,18 +25,15 @@ public class Room {
 
     public void attackEnemy(int damage) {
         if (damage <= 0) {
-            System.out.println("[Ошибка] Невозможно атаковать уроном <= 0");
-            return;
+            throw new InvalidCombatActionException("невозможно атаковать уроном <= 0");
         }
 
         if (enemy == null) {
-            System.out.println("В комнате нет противника");
-            return;
+            throw new InvalidCombatActionException("в комнате нет противника");
         }
 
         if (!enemy.isAlive()) {
-            System.out.println("Нельзя атаковать мертвого врага");
-            return;
+            throw new TargetDefeatedException(enemy.getName());
         }
 
         enemy.takeDamage(damage);
