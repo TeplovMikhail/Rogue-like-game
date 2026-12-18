@@ -27,7 +27,6 @@ public:
     [[nodiscard]] std::unique_ptr<BaseEnemy> Clone() const override;
     [[nodiscard]] std::string Describe() const override;
 
-    // Скрывает метод BaseEnemy::GetCategoryTag() для демонстрации раннего связывания
     [[nodiscard]] std::string GetCategoryTag() const { return "Goblin (скрыто от BaseEnemy)"; }
 
     void ReceiveDamage(int amount) override;
