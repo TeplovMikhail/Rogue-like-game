@@ -1,119 +1,61 @@
-#include "base_enemy.hpp"
+#include "attack_strategies.hpp"
 #include "boss.hpp"
+#include "combat_actions.hpp"
+#include "game_exceptions.hpp"
 #include "goblin.hpp"
-#include "level.hpp"
+#include "room.hpp"
 
 #include <iostream>
 #include <memory>
-#include <string>
-#include <string_view>
 #include <windows.h>
-
-namespace
-{
-
-std::string ParseEnemyTag(std::string_view rawTag)
-{
-    std::string result{ "[Тег] " };
-    const std::size_t colonPos = rawTag.find(':');
-
-    if (colonPos != std::string_view::npos)
-    {
-        const std::string_view category = rawTag.substr(0, colonPos);
-        const std::string_view value    = rawTag.substr(colonPos + 1);
-
-        if (category == "BOSS")
-        {
-            result += "Опасный босс -> ";
-        }
-        else
-        {
-            result += "Обычный монстр -> ";
-        }
-        result += std::string(value);
-    }
-    else
-    {
-        result += std::string(rawTag);
-    }
-
-    return result;
-}
-
-} 
 
 int main()
 {
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 
-    std::cout << "1. КОНСТРУКТОРЫ, ПОРЯДОК ВЫЗОВА И ВИРТУАЛЬНЫЙ ДЕСТРУКТОР\n";
+
+    auto goblin = std::make_shared<Goblin>("Гоблин", 40, 6, 4, std::make_shared<Loot>("Кинжал", 15));
+    auto boss   = std::make_shared<Boss>("Азгор", 120, 20, "Хранитель", 2, std::make_shared<Loot>("Руна", 500));
+
+    InflictDirectHit(*goblin, 10);
+    InflictDirectHit(*boss, 25);
+
+
+    const BaseEnemy* polyPtr = boss.get();
+    std::cout << "Раннее связывание:  " << polyPtr->GetCategoryTag() << "\n";
+    std::cout << "Позднее связывание: " << polyPtr->Describe() << "\n";
+
+
+    TryStrikeEnemy(*goblin, 5);
+
+
+    std::cout << "Стратегия босса до смены: " << boss->GetStrategyName()
+              << ", урон: " << boss->CalculateAttackDamage() << "\n";
+    boss->SetAttackStrategy(std::make_unique<BerserkAttackStrategy>(3));
+    std::cout << "Стратегия босса после смены: " << boss->GetStrategyName()
+              << ", урон: " << boss->CalculateAttackDamage() << "\n";
+
+
+    Room room;
+    room.SetEnemy(goblin);
+    try
     {
-        auto sharedDagger = std::make_shared<Loot>("Ржавый кинжал", 10);
-        std::unique_ptr<BaseEnemy> polyEnemy = std::make_unique<Goblin>("Гоблин-разведчик", 25, 4, 6, sharedDagger);
-        std::cout << polyEnemy->Describe() << "\n";
-        std::cout << "Уничтожение наследника через std::unique_ptr<BaseEnemy>:\n";
+        room.AttackEnemy(100);
+        room.AttackEnemy(10);
     }
-
-    std::cout << "\n2. ПОВЕРХНОСТНОЕ И ГЛУБОКОЕ КОПИРОВАНИЕ\n";
+    catch (const TargetDefeatedError& err)
     {
-        auto sharedChest = std::make_shared<Loot>("Мешочек монет", 50);
-
-        Goblin shallowA("Гоблин-страж", 30, 5, 4, sharedChest);
-        Goblin shallowB("Гоблин-напарник", 30, 5, 4, sharedChest);
-
-        std::cout << "\n[Поверхностная модель] Меняем добычу через shallowB:\n";
-        shallowB.GetLoot()->SetTitle("Пустой мешочек");
-        shallowB.GetLoot()->SetGoldValue(0);
-        std::cout << "  shallowA: " << shallowA.Describe() << "\n";
-        std::cout << "  shallowB: " << shallowB.Describe() << "\n";
-
-        std::cout << "\n[Глубокое копирование] Создаем копию shallowA через конструктор копирования:\n";
-        Goblin deepCopy{ shallowA };
-        deepCopy.GetLoot()->SetTitle("Золотой кубок");
-        deepCopy.GetLoot()->SetGoldValue(200);
-        std::cout << "  Оригинал (shallowA): " << shallowA.Describe() << "\n";
-        std::cout << "  Глубокая копия:      " << deepCopy.Describe() << "\n";
-
-        std::cout << "\n[Перемещение] std::move(deepCopy):\n";
-        Goblin movedGoblin{ std::move(deepCopy) };
-        std::cout << "  Перемещенный объект: " << movedGoblin.Describe() << "\n";
+        std::cout << "[Перехвачено частное исключение] " << err.what() << "\n";
     }
-
-    std::cout << "\n3. ПРОВЕРКА THIS (САМОПРИСВАИВАНИЕ И ПЕРЕДАЧА *this)\n";
+    catch (const CombatRuleError& err)
     {
-        auto crown = std::make_shared<Loot>("Корона теней", 500);
-        Boss boss("Друид", 150, 20, "Повелитель подземелий", 3, crown);
-        boss = boss;
-
-        Room throneRoom;
-        boss.EnterRoom(throneRoom);
+        std::cout << "[Перехвачено правило боя] " << err.what() << "\n";
     }
-
-    std::cout << "\n4. ОБРАБОТКА СТРОК (std::string)\n";
+    catch (const std::exception& err)
     {
-        std::cout << ParseEnemyTag("BOSS:Древний лич") << "\n";
-        std::cout << ParseEnemyTag("MOB:Пещерный гоблин") << "\n";
+        std::cout << "[Перехвачено общее исключение] " << err.what() << "\n";
     }
-
-    std::cout << "\n5. МАССИВ std::unique_ptr<BaseEnemy> И КЛОНИРОВАНИЕ\n";
-    {
-        std::unique_ptr<BaseEnemy> enemies[3];
-        enemies[0] = std::make_unique<Goblin>("Нага", 20, 3, 4, std::make_shared<Loot>("Клык", 5));
-        enemies[1] = std::make_unique<Boss>("Азгор", 200, 25, "Хранитель врат", 2, std::make_shared<Loot>("Руна огня", 1000));
-        enemies[2] = enemies[1]->Clone();
-
-        std::cout << "\nПолиморфный обход массива:\n";
-        for (const auto& enemy : enemies)
-        {
-            std::cout << "  " << enemy->Describe() << "\n";
-            std::cout << "  Расчетный урон атаки: " << enemy->CalculateAttackDamage() << "\n";
-        }
-    }
-
-    std::cout << "\n6. СТАТИЧЕСКИЕ ЧЛЕНЫ\n";
-    std::cout << "Всего создано врагов за сессию (BaseEnemy::GetTotalCreated()): "
-              << BaseEnemy::GetTotalCreated() << "\n";
 
     return 0;
 }

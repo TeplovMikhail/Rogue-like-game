@@ -1,4 +1,5 @@
 #include "room.hpp"
+#include "game_exceptions.hpp"
 
 #include <iostream>
 
@@ -39,21 +40,18 @@ void Room::AttackEnemy(int damage)
 {
     if (damage <= 0)
     {
-        std::cout << "[Ошибка] Невозможно атаковать уроном <= 0!\n";
-        return;
+        throw InvalidCombatActionError{ "невозможно атаковать уроном <= 0" };
     }
 
     auto enemy = m_enemy.lock();
     if (!enemy)
     {
-        std::cout << "В комнате нет противника (или объект уже удален).\n";
-        return;
+        throw InvalidCombatActionError{ "в комнате нет противника или объект уже удалён" };
     }
 
     if (!enemy->IsAlive())
     {
-        std::cout << "Нельзя атаковать мертвого врага.\n";
-        return;
+        throw TargetDefeatedError{ enemy->GetName() };
     }
 
     enemy->TakeDamage(damage);
