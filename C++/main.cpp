@@ -1,15 +1,23 @@
-#include "attack_strategies.hpp"
+#include "battle_reward.hpp"
 #include "boss.hpp"
 #include "combat_actions.hpp"
+#include "combat_analytics.hpp"
 #include "combat_roster.hpp"
-#include "game_exceptions.hpp"
 #include "goblin.hpp"
-#include "gold.hpp"
-#include "math_utils.hpp"
-#include "room.hpp"
+#include "reward_policy.hpp"
 
+#include <algorithm>
+#include <array>
 #include <iostream>
+#include <iterator>
+#include <list>
+#include <map>
 #include <memory>
+#include <ranges>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
 #include <windows.h>
 
 int main()
@@ -19,53 +27,194 @@ int main()
 
     std::cout << std::boolalpha;
 
-    auto goblin = std::make_shared<Goblin>("Гоблин", 40, 6, 4, std::make_shared<Loot>("Кинжал", 15));
-    auto boss   = std::make_shared<Boss>("Азгор", 120, 20, "Хранитель", 2, std::make_shared<Loot>("Руна", 500));
+    EnemyList enemies;
+    enemies.reserve(3);
+    enemies.push_back(std::make_shared<Goblin>("Гоблин", 40, 6, 4, std::make_shared<Loot>("Кинжал", 15)));
+    enemies.push_back(std::make_shared<Goblin>("Скит", 25, 12, 6, std::make_shared<Loot>("Кольцо", 10)));
+    enemies.push_back(std::make_shared<Boss>("Азгор", 120, 20, "Хранитель", 2, std::make_shared<Loot>("Руна", 500)));
 
-    std::cout << "\n1. Перегрузка функций FindEnemy\n";
-    EnemyList enemies{ goblin, boss };
-    if (const BaseEnemy* foundByName = FindEnemy(enemies, "Азгор"))
-    {
-        std::cout << "Найдено по имени: " << *foundByName << "\n";
-    }
-    if (const BaseEnemy* foundById = FindEnemy(enemies, goblin->GetId()))
-    {
-        std::cout << "Найдено по ID #" << goblin->GetId() << ": " << *foundById << "\n";
-    }
-
-    std::cout << "\n2. Перегрузка операторов(Gold и BaseEnemy)\n";
-    const Gold baseReward{ 15 };
-    const Gold bonusReward{ 2, 50 };
-    Gold totalReward = 2 * baseReward + bonusReward;
-    totalReward += Gold{ 0, 75 };
-    std::cout << "Награда (2 * " << baseReward << " + " << bonusReward << " + 0,75 зол.) = " << totalReward << "\n";
-    std::cout << "bonusReward < baseReward: " << (bonusReward < baseReward) << "\n";
-    std::cout << "baseReward == Gold{15, 0}: " << (baseReward == Gold{ 15, 0 }) << "\n";
-    std::cout << "goblin == *goblin: " << (*goblin == *goblin) << ", goblin < boss: " << (*goblin < *boss) << "\n";
-
-    std::cout << "\n3. Вывод иерархии через ссылку на BaseEnemy\n";
+    std::cout << "\n=== 1. Контейнеры ===\n";
+    std::cout << "std::vector<std::shared_ptr<BaseEnemy>>: " << enemies.size() << " врага\n";
     for (const auto& enemy : enemies)
     {
-        std::cout << *enemy << "\n";
+        std::cout << "  " << *enemy << "\n";
     }
-    std::cout << "\n=== 4. Шаблонная функция CalculatePercent<Numeric> ===\n";
-    std::cout << "Доля урона гоблина от урона босса (int): "
-              << CalculatePercent(goblin->GetDamage(), boss->GetDamage()) << "%\n";
-    std::cout << "Процент награды (double): "
-              << CalculatePercent(12.5, 50.0) << "%\n";
 
-    std::cout << "\n=== 5. Шаблонный класс CombatRoster ===\n";
-    CombatRoster<Goblin> goblins{ "Отряд гоблинов" };
-    goblins.Add(std::make_unique<Goblin>("Скит", 30, 5, 6, std::make_shared<Loot>("Кольцо", 10)));
-    goblins.Add(std::make_unique<Goblin>("Зуб", 25, 4, 5, std::make_shared<Loot>("Клык", 5)));
-    goblins[0].ReceiveDamage(30); // повержен
-    std::cout << goblins.GetName() << ": живых " << goblins.CountAlive() << " из " << goblins.Size() << "\n";
+    std::list<std::string> turnOrder{ "Азгор", "Гоблин", "Скит" };
+    const auto goblinTurn = std::ranges::find(turnOrder, std::string{ "Гоблин" });
+    if (goblinTurn != turnOrder.end())
+    {
+        turnOrder.insert(std::next(goblinTurn), "Крыса");
+        std::erase(turnOrder, "Гоблин");
+    }
+    std::cout << "std::list очередь хода: ";
+    for (const auto& name : turnOrder)
+    {
+        std::cout << name << " | ";
+    }
+    std::cout << "\n";
 
-    CombatRoster<IDamageable> allTargets{ "Все цели" };
-    allTargets.Add(std::make_unique<Boss>("Моргот", 200, 30, "Тень", 2, std::make_shared<Loot>("Корона", 1000)));
-    allTargets.AbsorbAll(goblins);
-    std::cout << allTargets.GetName() << ": всего " << allTargets.Size()
-              << ", в отряде гоблинов осталось " << goblins.Size() << "\n";
+    std::map<std::string, Gold> bountyByName{
+        { "Азгор", Gold{ 50 } },
+        { "Гоблин", Gold{ 15 } },
+    };
+    bountyByName["Скит"] += Gold{ 10 };
+    std::cout << "std::map награды по имени (ключи по алфавиту):\n";
+    for (const auto& [name, bounty] : bountyByName)
+    {
+        std::cout << "  " << name << ": " << bounty << "\n";
+    }
+    const auto azgorBounty = bountyByName.find("Азгор");
+    if (azgorBounty != bountyByName.end())
+    {
+        std::cout << "  Поиск по ключу Азгор: " << azgorBounty->second << "\n";
+    }
+
+    const std::array<Gold, 3> rankRewards{ Gold{ 10 }, Gold{ 20 }, Gold{ 30 } };
+    std::vector<Gold> extraRewards{ Gold{ 5 }, Gold{ 2, 50 }, Gold{ 7 } };
+    std::cout << "std::array + std::span: сумма рангов = " << TotalGold(rankRewards) << "\n";
+    std::cout << "std::span: первые две доп. награды = "
+              << TotalGold(std::span{ extraRewards }.first(2)) << "\n";
+
+    std::cout << "\n=== 2. Алгоритмы и лямбда-функции ===\n";
+    if (const BaseEnemy* weakest = FindWeakestEnemy(enemies))
+    {
+        std::cout << "min_element: самый слабый по HP -> " << weakest->GetName()
+                  << " (" << weakest->GetHealth() << " HP)\n";
+    }
+    if (const BaseEnemy* strongest = FindStrongestEnemy(enemies))
+    {
+        std::cout << "max_element: самый опасный по атаке -> " << strongest->GetName()
+                  << " (" << strongest->CalculateAttackDamage() << " урона)\n";
+    }
+    if (const BaseEnemy* foundByName = FindEnemy(enemies, "Азгор"))
+    {
+        std::cout << "find_if по имени: " << foundByName->GetName() << "\n";
+    }
+    if (const BaseEnemy* foundById = FindEnemy(enemies, enemies.front()->GetId()))
+    {
+        std::cout << "find_if по ID #" << foundById->GetId() << ": " << foundById->GetName() << "\n";
+    }
+    std::cout << "find в std::list: Крыса "
+              << (std::ranges::find(turnOrder, std::string{ "Крыса" }) != turnOrder.end() ? "найдена" : "не найдена")
+              << "\n";
+    std::cout << "any_of: есть раненый враг (HP < 30): " << HasWoundedEnemy(enemies, 30) << "\n";
+
+    EnemyList snapshot;
+    std::ranges::copy(enemies, std::back_inserter(snapshot));
+    std::cout << "copy: снимок врагов, размер " << snapshot.size() << "\n";
+
+    EnemyList sorted = enemies;
+    std::ranges::sort(sorted, [](const auto& left, const auto& right) {
+        if (left->GetDamage() != right->GetDamage())
+        {
+            return left->GetDamage() < right->GetDamage();
+        }
+        return left->GetName() < right->GetName();
+    });
+    std::cout << "sort по урону: ";
+    for (const auto& enemy : sorted)
+    {
+        std::cout << enemy->GetName() << " (" << enemy->GetDamage() << ") | ";
+    }
+    std::cout << "\n";
+
+    std::vector<std::string> names;
+    std::ranges::transform(enemies, std::back_inserter(names), [](const auto& enemy) {
+        return std::string{ enemy->GetName() };
+    });
+    std::cout << "transform в имена: ";
+    for (const auto& name : names)
+    {
+        std::cout << name << " | ";
+    }
+    std::cout << "\n";
+
+    enemies.at(1)->TakeDamage(25);
+    const EnemyList alive = CopyAliveEnemies(enemies);
+    std::cout << "copy_if (живые после удара по Скиту): " << alive.size() << "\n";
+
+    {
+        auto aliveNames = enemies
+                                | std::views::filter([](const auto& enemy) {
+                                      return enemy && enemy->IsAlive();
+                                  })
+                                | std::views::transform([](const auto& enemy) {
+                                      return enemy->GetName();
+                                  });
+        std::cout << "views::filter + views::transform: ";
+        for (const std::string_view name : aliveNames)
+        {
+            std::cout << name << " | ";
+        }
+        std::cout << "\n";
+    }
+
+    const auto removed = std::ranges::remove_if(enemies, [](const auto& enemy) {
+        return !enemy || !enemy->IsAlive();
+    });
+    enemies.erase(removed.begin(), removed.end());
+    std::cout << "remove_if + erase: осталось врагов " << enemies.size() << "\n";
+
+    CombatRoster<IDamageable> roster{ "Смешанный отряд" };
+    roster.Add(std::make_unique<Goblin>("Страж", 20, 5, 4, std::make_shared<Loot>("Щит", 8)));
+    roster.Add(std::make_unique<Boss>("Моргот", 80, 15, "Тень", 2, std::make_shared<Loot>("Корона", 300)));
+    roster[0].ReceiveDamage(20);
+    std::cout << "CombatRoster::CountAlive [this]: " << roster.CountAlive() << " из " << roster.Size() << "\n";
+    roster.RemoveDefeated();
+    std::cout << "CombatRoster::RemoveDefeated (erase_if): " << roster.Size() << "\n";
+
+    std::cout << "\n=== 3. std::variant и std::visit ===\n";
+    const std::vector<BattleReward> battleRewards{
+        GoldReward{ Gold{ 15 } },
+        ItemReward{ "Кинжал", 15 },
+        HealReward{ 20 },
+    };
+    for (const BattleReward& reward : battleRewards)
+    {
+        std::visit(Overloaded{
+            [](const GoldReward& value) {
+                std::cout << "  золотом: " << value.amount << "\n";
+            },
+            [](const ItemReward& value) {
+                std::cout << "  предмет: " << value.title << " (" << value.value << " зол.)\n";
+            },
+            [](const HealReward& value) {
+                std::cout << "  лечение: +" << value.health << " HP\n";
+            },
+        }, reward);
+    }
+
+    std::cout << "\n=== 4. Захват по значению и по ссылке ===\n";
+    int dangerThreshold = 5;
+    const auto dangerousByValue = [dangerThreshold](const auto& enemy) {
+        return enemy && enemy->GetDamage() > dangerThreshold;
+    };
+    const auto dangerousByReference = [&dangerThreshold](const auto& enemy) {
+        return enemy && enemy->GetDamage() > dangerThreshold;
+    };
+    dangerThreshold = 10;
+    std::cout << "Порог изменён на " << dangerThreshold << "\n";
+    std::cout << "По значению (порог 5): " << std::ranges::count_if(enemies, dangerousByValue) << "\n";
+    std::cout << "По ссылке (порог 10): " << std::ranges::count_if(enemies, dangerousByReference) << "\n";
+
+    std::cout << "\n=== 5. std::function в поле ===\n";
+    RewardPolicy rewardPolicy{ [](int defeatedCount) { return Gold{ defeatedCount * 10 }; } };
+    std::cout << "Политика 1 (3 победы): " << rewardPolicy.Calculate(3) << "\n";
+    rewardPolicy.SetPolicy([](int defeatedCount) { return Gold{ 20 + defeatedCount * 5, 50 }; });
+    std::cout << "Политика 2 (3 победы): " << rewardPolicy.Calculate(3) << "\n";
+
+    std::cout << "\n=== 6. Обобщённая лямбда ===\n";
+    const auto printContainer = [](const auto& container) {
+        for (const auto& item : container)
+        {
+            std::cout << item << " | ";
+        }
+        std::cout << "\n";
+    };
+    printContainer(rankRewards);
+    printContainer(std::vector<int>{ 1, 2, 3 });
+    printContainer(turnOrder);
 
     return 0;
 }

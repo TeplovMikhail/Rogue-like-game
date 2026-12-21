@@ -2,8 +2,10 @@
 
 #include "i_damageable.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -53,15 +55,15 @@ public:
 
     [[nodiscard]] std::size_t CountAlive() const noexcept
     {
-        std::size_t count = 0;
-        for (const auto& member : m_members)
-        {
-            if (member->CanReceiveDamage())
-            {
-                ++count;
-            }
-        }
-        return count;
+        return static_cast<std::size_t>(std::ranges::count_if(
+            m_members, [this](const auto& member) { return member && member->CanReceiveDamage(); }));
+    }
+
+    void RemoveDefeated()
+    {
+        std::erase_if(m_members, [](const auto& member) {
+            return !member || !member->CanReceiveDamage();
+        });
     }
 
     std::vector<std::unique_ptr<T>> ReleaseAll()
@@ -73,9 +75,8 @@ public:
     requires std::derived_from<U, T>
     void AbsorbAll(CombatRoster<U>& other)
     {
-        for (auto& member : other.ReleaseAll())
-        {
-            m_members.push_back(std::move(member));
-        }
+        auto released = other.ReleaseAll();
+        m_members.reserve(m_members.size() + released.size());
+        std::ranges::move(released, std::back_inserter(m_members));
     }
 };
