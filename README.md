@@ -33,21 +33,50 @@
 1. **Часть 1 (Java):** Перенос предметной области на язык с управляемой памятью (сборщик мусора, ссылки и копии, AutoCloseable, слабая ссылка WeakReference).
 2. **Часть 2 (C++):** Переход на современные умные указатели (`std::unique_ptr`, `std::shared_ptr`, `std::weak_ptr`) с полным исключением `new` и `delete`.
 
----
+# Лабораторная работа № 7
+
+**Тема:** контейнеры, алгоритмы и лямбда-функции.
+
+### C++
+
+- Контейнеры: `std::array`, `std::vector`, `std::list`, `std::map`, `std::span`.
+- Алгоритмы: `min_element`, `max_element`, `find`, `find_if`, `copy`, `copy_if`, `remove_if` + `erase`, `erase_if`, `sort`, `transform`, `any_of`.
+- Представления: `std::views::filter`, `std::views::transform`.
+- `std::variant` и `std::visit` для видов боевой награды.
+- Захват переменных по значению и по ссылке, захват `[this]` в `CombatRoster::CountAlive`.
+- `std::function` в поле класса `RewardPolicy`.
+- Обобщённая лямбда для вывода разных контейнеров.
+
+### Java
+
+- Коллекции: массив `Gold[]`, `ArrayList`, `LinkedList`, `TreeMap`, `List.subList`.
+- Stream API и методы коллекций: `min`/`max`, `filter`, `findFirst`, `map`, `anyMatch`, `toList`, `removeIf`, `sort`, `new ArrayList<>(...)`.
+- `sealed interface Reward` с записями и исчерпывающий `switch`.
+- Лямбда-выражения с захватом эффективно финальной переменной.
+- Поле `Function<Integer, Gold>` в классе `RewardPolicy`.
+- Обобщённый метод `printAll` вместо обобщённых лямбд.
 
 ## Сборка и запуск из командной строки
 
 ### Часть 1. Java
 
-Требуется установленный JDK (Java Development Kit 17+).
+Требуется JDK 21+.
 
+```bash
+cd Java
 javac -encoding UTF-8 -d out *.java
 java -cp out Main
+```
 
 ### Часть 2. C++
 
-g++ -std=c++17 -Wall -Wextra main.cpp enemy.cpp room.cpp level.cpp -o roguelike.exe
+Требуется компилятор с поддержкой C++20.
+
+```bash
+cd C++
+g++ -std=c++20 -Wall -Wextra *.cpp -o roguelike.exe
 .\roguelike.exe
+```
 
 ## Структура проекта
 
@@ -58,7 +87,6 @@ Rogue-like-game/
 ├── .gitignore
 └── README.md
 ```
-
 
 ## Автор
 
