@@ -1,16 +1,15 @@
-import java.util.Objects;
-
 public class Loot {
     private String title;
     private int goldValue;
 
     public Loot(String title, int goldValue) {
-        this.title = (title == null || title.isBlank()) ? "Хлам" : title;
+        this.title = (title == null || title.isEmpty()) ? "Хлам" : title;
         this.goldValue = Math.max(0, goldValue);
     }
 
     public Loot() {
-        this("Ничего", 0);
+        this.title = "Ничего";
+        this.goldValue = 0;
     }
 
     public Loot(Loot other) {
@@ -27,7 +26,7 @@ public class Loot {
     }
 
     public void setTitle(String title) {
-        this.title = (title == null || title.isBlank()) ? "Хлам" : title;
+        this.title = title;
     }
 
     public void setGoldValue(int goldValue) {
@@ -36,17 +35,5 @@ public class Loot {
 
     public String describe() {
         return title + " (" + goldValue + " зол.)";
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Loot other)) return false;
-        return goldValue == other.goldValue && Objects.equals(title, other.title);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(title, goldValue);
     }
 }

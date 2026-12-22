@@ -1,4 +1,4 @@
-public class StandardAttackStrategy implements AttackStrategy {
+public final class StandardAttackStrategy implements AttackStrategy {
     @Override
     public int computeDamage(int baseDamage, int bonus) {
         int safeBase = Math.max(0, baseDamage);

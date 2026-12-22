@@ -1,34 +1,36 @@
-import java.util.Objects;
-
-public final class Boss extends BaseEnemy implements Damageable {
+public final class Boss extends BaseEnemy {
     private final String title;
     private final int rageMultiplier;
+    private boolean enraged;
 
     public Boss(String name, int health, int damage, String title, int rageMultiplier, Loot loot, AttackStrategy strategy) {
         super(name, health, damage, loot, strategy);
-        this.title = (title == null || title.isBlank()) ? "Владыка" : title;
+        this.title = (title == null || title.isEmpty()) ? "Владыка" : title;
         this.rageMultiplier = Math.max(1, rageMultiplier);
-        System.out.println("  [Конструктор Boss] Титул: " + this.title);
+        this.enraged = false;
     }
 
     public Boss(String name, int health, int damage, String title, int rageMultiplier, Loot loot) {
-        this(name, health, damage, title, rageMultiplier, loot, new StandardAttackStrategy());
+        this(name, health, damage, title, rageMultiplier, loot, null);
     }
 
     public Boss() {
-        this("Безымянный босс", 100, 15, "Владыка", 2, new Loot(), new StandardAttackStrategy());
+        super();
+        this.title = "Безымянный босс";
+        this.rageMultiplier = 2;
+        this.enraged = false;
     }
 
     public Boss(Boss other) {
         super(other);
         this.title = other.title;
         this.rageMultiplier = other.rageMultiplier;
-        System.out.println("  [Копирование Boss]");
+        this.enraged = other.enraged;
     }
 
     @Override
     public int calculateAttackDamage() {
-        return computeWithStrategy(getDamage() * (rageMultiplier - 1));
+        return computeStrategyDamage(getDamage() * (rageMultiplier - 1));
     }
 
     @Override
@@ -39,31 +41,32 @@ public final class Boss extends BaseEnemy implements Damageable {
     @Override
     public String describe() {
         return "=== БОСС === " + title + " | " + formatHeader()
-                + " | Стратегия: " + getStrategyName()
                 + " | Ярость x" + rageMultiplier
+                + " | Стратегия: " + getStrategyName()
                 + " (удар: " + calculateAttackDamage() + ")";
     }
 
-    @Override
-    public void receiveDamage(int amount) {
-        takeDamage(amount);
+    public boolean tryEnrage() {
+        if (enraged || !isAlive()) {
+            return false;
+        }
+        if (getHealth() * 2 > getMaxHealth()) {
+            return false;
+        }
+        enraged = true;
+        setAttackStrategy(new BerserkAttackStrategy(2));
+        return true;
     }
 
-    @Override
-    public boolean canReceiveDamage() {
-        return isAlive();
+    public boolean isEnraged() {
+        return enraged;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Boss other)) return false;
-        if (!super.equals(o)) return false;
-        return rageMultiplier == other.rageMultiplier && Objects.equals(title, other.title);
+    public int getRageMultiplier() {
+        return rageMultiplier;
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), title, rageMultiplier);
+    public String getTitle() {
+        return title;
     }
 }
