@@ -1,9 +1,8 @@
 #include "base_enemy.hpp"
 #include "attack_strategies.hpp"
 #include "game_exceptions.hpp"
-#include "room.hpp"
 
-#include <iostream>
+#include <algorithm>
 #include <utility>
 
 BaseEnemy::BaseEnemy(
@@ -27,6 +26,7 @@ BaseEnemy::BaseEnemy(
     {
         m_damage = 0;
     }
+    m_maxHealth = m_health;
 }
 
 BaseEnemy::BaseEnemy()
@@ -37,6 +37,7 @@ BaseEnemy::BaseEnemy(const BaseEnemy& other)
     : m_id{ NextId() }
     , m_name{ other.m_name }
     , m_health{ other.m_health }
+    , m_maxHealth{ other.m_maxHealth }
     , m_damage{ other.m_damage }
     , m_loot{ other.m_loot ? std::make_shared<Loot>(*other.m_loot) : std::make_shared<Loot>() }
     , m_strategy{ std::make_unique<StandardAttackStrategy>() }
@@ -48,18 +49,16 @@ BaseEnemy& BaseEnemy::operator=(const BaseEnemy& other)
     {
         return *this;
     }
-    m_name     = other.m_name;
-    m_health   = other.m_health;
-    m_damage   = other.m_damage;
+    m_name      = other.m_name;
+    m_health    = other.m_health;
+    m_maxHealth = other.m_maxHealth;
+    m_damage    = other.m_damage;
     m_loot     = other.m_loot ? std::make_shared<Loot>(*other.m_loot) : std::make_shared<Loot>();
     m_strategy = std::make_unique<StandardAttackStrategy>();
     return *this;
 }
 
-BaseEnemy::~BaseEnemy() noexcept
-{
-    std::cout << "[Деструктор ~BaseEnemy] #" << m_id << " " << m_name << "\n";
-}
+BaseEnemy::~BaseEnemy() noexcept = default;
 
 std::string BaseEnemy::FormatHeader() const
 {
@@ -96,6 +95,11 @@ const char* BaseEnemy::GetStrategyName() const noexcept
     return m_strategy ? m_strategy->StrategyName() : "Без стратегии";
 }
 
+int BaseEnemy::MitigateDamage(int rawDamage) const noexcept
+{
+    return rawDamage;
+}
+
 void BaseEnemy::TakeDamage(int damage)
 {
     if (damage <= 0)
@@ -106,17 +110,8 @@ void BaseEnemy::TakeDamage(int damage)
     {
         throw TargetDefeatedError{ m_name };
     }
-    m_health -= damage;
-    std::cout << m_name << " получил " << damage << " урона. Осталось HP: " << m_health << "\n";
-    if (m_health <= 0)
-    {
-        std::cout << m_name << " повержен!\n";
-    }
-}
-
-void BaseEnemy::EnterRoom(Room& room) const
-{
-    room.AnnounceVisitor(*this);
+    const int finalDamage = std::max(1, MitigateDamage(damage));
+    m_health = std::max(0, m_health - finalDamage);
 }
 
 std::ostream& operator<<(std::ostream& out, const BaseEnemy& enemy)

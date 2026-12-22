@@ -1,34 +1,54 @@
 #include "level.hpp"
-#include <iostream>
 
-Level::Level(const std::string& name) : m_name(name), m_room()
+#include <stdexcept>
+#include <utility>
+
+Level::Level(std::string name, int number)
+    : m_name{ name.empty() ? "Безымянный уровень" : std::move(name) }
+    , m_number{ number }
+{}
+
+Level::~Level() = default;
+
+int Level::AddRoom(std::shared_ptr<Room> room)
 {
-
-    if (m_name.empty()) {
-        std::cout << "[Ошибка] Название уровня не может быть пустым. Установлено 'Безымянный уровень'.\n";
-        m_name = "Безымянный уровень";
+    if (!room)
+    {
+        throw std::invalid_argument{ "Нельзя добавить пустую комнату" };
     }
-    std::cout << "Создан уровень: " << m_name << "\n";
+    m_rooms.push_back(std::move(room));
+    return static_cast<int>(m_rooms.size()) - 1;
 }
 
-Level::~Level()
+void Level::LinkRooms(int first, int second)
 {
-    std::cout << "Уничтожен уровень: " << m_name << "\n";
+    if (!IsValidRoom(first) || !IsValidRoom(second) || first == second)
+    {
+        return;
+    }
+    m_rooms[static_cast<std::size_t>(first)]->AddNeighbor(second);
+    m_rooms[static_cast<std::size_t>(second)]->AddNeighbor(first);
 }
 
-void Level::Describe() const
+bool Level::IsValidRoom(int index) const noexcept
 {
-    std::cout << "Уровень [" << m_name << "]\n";
-    m_room.Describe();
+    return index >= 0 && static_cast<std::size_t>(index) < m_rooms.size();
 }
 
-void Level::Explore()
+Room& Level::GetRoom(int index)
 {
-    std::cout << "Игрок исследует уровень " << m_name << "...\n";
-    m_room.AttackEnemy(15);
+    if (!IsValidRoom(index))
+    {
+        throw std::out_of_range{ "Неверный индекс комнаты" };
+    }
+    return *m_rooms[static_cast<std::size_t>(index)];
 }
 
-Room& Level::GetRoom()
+const Room& Level::GetRoom(int index) const
 {
-    return m_room;
+    if (!IsValidRoom(index))
+    {
+        throw std::out_of_range{ "Неверный индекс комнаты" };
+    }
+    return *m_rooms[static_cast<std::size_t>(index)];
 }

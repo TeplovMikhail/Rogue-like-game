@@ -1,13 +1,13 @@
 #pragma once
 
 #include "base_enemy.hpp"
-#include "i_damageable.hpp"
 
-class Boss : public BaseEnemy, public IDamageable
+class Boss : public BaseEnemy
 {
 private:
     std::string m_title{ "Владыка" };
     int m_rageMultiplier{ 2 };
+    bool m_enraged{ false };
 
 public:
     Boss(
@@ -29,9 +29,8 @@ public:
     [[nodiscard]] std::unique_ptr<BaseEnemy> Clone() const override;
     [[nodiscard]] std::string Describe() const override;
 
-    // Скрывает метод BaseEnemy::GetCategoryTag() для демонстрации раннего связывания
-    [[nodiscard]] std::string GetCategoryTag() const { return "Boss (скрыто от BaseEnemy)"; }
-
-    void ReceiveDamage(int amount) override;
-    [[nodiscard]] bool CanReceiveDamage() const noexcept override;
+    [[nodiscard]] bool TryEnrage();
+    [[nodiscard]] bool IsEnraged() const noexcept { return m_enraged; }
+    [[nodiscard]] int GetRageMultiplier() const noexcept { return m_rageMultiplier; }
+    [[nodiscard]] std::string_view GetTitle() const noexcept { return m_title; }
 };

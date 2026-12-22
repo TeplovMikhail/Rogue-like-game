@@ -8,8 +8,6 @@
 #include <string>
 #include <string_view>
 
-class Room;
-
 class BaseEnemy
 {
 private:
@@ -18,6 +16,7 @@ private:
     int m_id{};
     std::string m_name{ "Безымянный" };
     int m_health{ 1 };
+    int m_maxHealth{ 1 };
     int m_damage{ 0 };
     std::shared_ptr<Loot> m_loot{};
     std::unique_ptr<IAttackStrategy> m_strategy{};
@@ -48,25 +47,22 @@ public:
     [[nodiscard]] virtual std::unique_ptr<BaseEnemy> Clone() const = 0;
     [[nodiscard]] virtual std::string Describe() const;
 
-    [[nodiscard]] std::string GetCategoryTag() const { return "BaseEnemy (раннее связывание)"; }
-
     void SetAttackStrategy(std::unique_ptr<IAttackStrategy> strategy);
     [[nodiscard]] const char* GetStrategyName() const noexcept;
 
+    [[nodiscard]] virtual int MitigateDamage(int rawDamage) const noexcept;
     void TakeDamage(int damage);
-    void EnterRoom(Room& room) const;
 
     [[nodiscard]] bool IsAlive() const noexcept { return m_health > 0; }
     [[nodiscard]] int GetId() const noexcept { return m_id; }
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
     [[nodiscard]] int GetHealth() const noexcept { return m_health; }
+    [[nodiscard]] int GetMaxHealth() const noexcept { return m_maxHealth; }
     [[nodiscard]] int GetDamage() const noexcept { return m_damage; }
     [[nodiscard]] std::shared_ptr<Loot> GetLoot() const noexcept { return m_loot; }
-
 
     [[nodiscard]] bool operator==(const BaseEnemy& other) const noexcept { return m_id == other.m_id; }
     [[nodiscard]] auto operator<=>(const BaseEnemy& other) const noexcept { return m_id <=> other.m_id; }
 };
-
 
 std::ostream& operator<<(std::ostream& out, const BaseEnemy& enemy);
