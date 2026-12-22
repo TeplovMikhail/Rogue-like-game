@@ -1,63 +1,125 @@
 #include "room.hpp"
-#include "game_exceptions.hpp"
 
-#include <iostream>
+#include <algorithm>
+#include <utility>
 
-Room::Room()
+const char* RoomTypeName(RoomType type) noexcept
 {
-    std::cout << "Создана комната.\n";
+    switch (type)
+    {
+    case RoomType::Entrance: return "Вход";
+    case RoomType::Combat:   return "Бой";
+    case RoomType::Treasure: return "Сокровищница";
+    case RoomType::Shrine:   return "Источник";
+    case RoomType::Shop:     return "Магазин";
+    case RoomType::Boss:     return "Логово босса";
+    }
+    return "Комната";
 }
 
-Room::~Room()
-{
-    std::cout << "Уничтожена комната.\n";
-}
+Room::Room() = default;
 
-void Room::SetEnemy(const std::shared_ptr<BaseEnemy>& enemy)
-{
-    m_enemy = enemy;
-    if (!m_enemy.expired())
-    {
-        std::cout << "Противник помещён в комнату.\n";
-    }
-}
+Room::Room(std::string name, std::string description, RoomType type)
+    : m_name{ name.empty() ? "Комната" : std::move(name) }
+    , m_description{ description.empty() ? "Тихая и пустая комната." : std::move(description) }
+    , m_type{ type }
+{}
 
-void Room::Describe() const
-{
-    std::cout << "Осмотр комнаты: ";
+Room::~Room() = default;
 
-    if (auto enemy = m_enemy.lock())
+void Room::AddEnemy(std::shared_ptr<BaseEnemy> enemy)
+{
+    if (enemy)
     {
-        std::cout << "В комнате находится враг:\n  " << enemy->Describe() << "\n";
-    }
-    else
-    {
-        std::cout << "Комната пуста (враг отсутствует или уничтожен).\n";
+        m_enemies.push_back(std::move(enemy));
     }
 }
 
-void Room::AttackEnemy(int damage)
+std::vector<std::shared_ptr<BaseEnemy>> Room::GetLivingEnemies() const
 {
-    if (damage <= 0)
+    std::vector<std::shared_ptr<BaseEnemy>> living;
+    for (const auto& enemy : m_enemies)
     {
-        throw InvalidCombatActionError{ "невозможно атаковать уроном <= 0" };
+        if (enemy && enemy->IsAlive())
+        {
+            living.push_back(enemy);
+        }
     }
-
-    auto enemy = m_enemy.lock();
-    if (!enemy)
-    {
-        throw InvalidCombatActionError{ "в комнате нет противника или объект уже удалён" };
-    }
-
-    if (!enemy->IsAlive())
-    {
-        throw TargetDefeatedError{ enemy->GetName() };
-    }
-
-    enemy->TakeDamage(damage);
+    return living;
 }
 
-void Room::AnnounceVisitor(const BaseEnemy& visitor) const
+std::size_t Room::CountLivingEnemies() const noexcept
 {
-    std::cout << "[Комната оповещает] Вошел: " << visitor.Describe() << "\n";
+    std::size_t count = 0;
+    for (const auto& enemy : m_enemies)
+    {
+        if (enemy && enemy->IsAlive())
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void Room::AddItem(std::shared_ptr<Item> item)
+{
+    if (item)
+    {
+        item->SetState(ItemState::InRoom);
+        m_items.push_back(std::move(item));
+    }
+}
+
+std::shared_ptr<Item> Room::GetItem(std::size_t index) const
+{
+    if (index >= m_items.size())
+    {
+        return nullptr;
+    }
+    return m_items[index];
+}
+
+bool Room::RemoveItemAt(std::size_t index)
+{
+    if (index >= m_items.size())
+    {
+        return false;
+    }
+    m_items.erase(m_items.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
+}
+
+void Room::AddShopOffer(std::shared_ptr<Item> item, Gold price)
+{
+    if (item)
+    {
+        m_shopOffers.push_back(ShopOffer{ std::move(item), price });
+    }
+}
+
+std::shared_ptr<Item> Room::GetShopOfferItem(std::size_t index) const
+{
+    if (index >= m_shopOffers.size())
+    {
+        return nullptr;
+    }
+    return m_shopOffers[index].item;
+}
+
+bool Room::RemoveShopOfferAt(std::size_t index)
+{
+    if (index >= m_shopOffers.size())
+    {
+        return false;
+    }
+    m_shopOffers.erase(m_shopOffers.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
+}
+
+void Room::AddNeighbor(int roomIndex)
+{
+    if (std::find(m_neighbors.begin(), m_neighbors.end(), roomIndex) == m_neighbors.end())
+    {
+        m_neighbors.push_back(roomIndex);
+    }
 }

@@ -24,6 +24,12 @@ public:
         return *this;
     }
 
+    Gold& operator-=(Gold other) noexcept
+    {
+        m_copper -= other.m_copper;
+        return *this;
+    }
+
     Gold& operator*=(int multiplier) noexcept
     {
         m_copper *= multiplier;
@@ -33,6 +39,12 @@ public:
     friend Gold operator+(Gold left, Gold right) noexcept
     {
         left += right;
+        return left;
+    }
+
+    friend Gold operator-(Gold left, Gold right) noexcept
+    {
+        left -= right;
         return left;
     }
 

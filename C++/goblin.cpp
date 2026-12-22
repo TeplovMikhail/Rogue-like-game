@@ -1,6 +1,5 @@
 #include "goblin.hpp"
 
-#include <iostream>
 #include <utility>
 
 Goblin::Goblin(
@@ -12,30 +11,22 @@ Goblin::Goblin(
     std::unique_ptr<IAttackStrategy> strategy)
     : BaseEnemy{ name, health, damage, std::move(loot), std::move(strategy) }
     , m_agility{ agility >= 0 ? agility : 0 }
-{
-    std::cout << "  [Конструктор Goblin] Ловкость: " << m_agility << "\n";
-}
+{}
 
 Goblin::Goblin()
     : BaseEnemy{}
     , m_agility{ 1 }
-{
-    std::cout << "  [Конструктор Goblin по умолчанию]\n";
-}
+{}
 
 Goblin::Goblin(const Goblin& other)
     : BaseEnemy{ other }
     , m_agility{ other.m_agility }
-{
-    std::cout << "  [Копирование Goblin]\n";
-}
+{}
 
 Goblin::Goblin(Goblin&& other) noexcept
     : BaseEnemy{ std::move(other) }
     , m_agility{ other.m_agility }
-{
-    std::cout << "  [Перемещение Goblin]\n";
-}
+{}
 
 Goblin& Goblin::operator=(const Goblin& other)
 {
@@ -59,10 +50,7 @@ Goblin& Goblin::operator=(Goblin&& other) noexcept
     return *this;
 }
 
-Goblin::~Goblin() noexcept
-{
-    std::cout << "  [Деструктор ~Goblin] #" << GetId() << "\n";
-}
+Goblin::~Goblin() noexcept = default;
 
 int Goblin::CalculateAttackDamage() const
 {
@@ -80,14 +68,4 @@ std::string Goblin::Describe() const
            + ", класс: Гоблин (ловкость: " + std::to_string(m_agility)
            + ", стратегия: " + GetStrategyName()
            + ", итоговый урон: " + std::to_string(CalculateAttackDamage()) + ")";
-}
-
-void Goblin::ReceiveDamage(int amount)
-{
-    TakeDamage(amount);
-}
-
-bool Goblin::CanReceiveDamage() const noexcept
-{
-    return IsAlive();
 }
