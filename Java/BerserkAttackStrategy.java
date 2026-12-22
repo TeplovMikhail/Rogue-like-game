@@ -1,5 +1,9 @@
-public class BerserkAttackStrategy implements AttackStrategy {
+public final class BerserkAttackStrategy implements AttackStrategy {
     private final int multiplier;
+
+    public BerserkAttackStrategy() {
+        this(2);
+    }
 
     public BerserkAttackStrategy(int multiplier) {
         this.multiplier = multiplier > 0 ? multiplier : 2;
@@ -14,6 +18,6 @@ public class BerserkAttackStrategy implements AttackStrategy {
 
     @Override
     public String getStrategyName() {
-        return "Ярость берсерка (x" + multiplier + ")";
+        return "Ярость берсерка";
     }
 }

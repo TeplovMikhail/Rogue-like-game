@@ -1,34 +1,83 @@
-public class Level {
-    private String name;
-    private final Room room;
+import java.util.ArrayList;
+import java.util.List;
 
-    public Level(String name) {
-        if (name == null || name.isBlank()) {
-            System.out.println("[Ошибка] Название уровня не может быть пустым. Установлено 'Безымянный уровень'");
-            this.name = "Безымянный уровень";
-        } else {
-            this.name = name;
+public final class Level {
+    private final String name;
+    private final int number;
+    private final List<Room> rooms;
+    private int startRoom;
+    private int bossRoom;
+    private String bossName;
+
+    public Level(String name, int number) {
+        this.name = (name == null || name.isEmpty()) ? "Безымянный уровень" : name;
+        this.number = number;
+        this.rooms = new ArrayList<>();
+        this.startRoom = 0;
+        this.bossRoom = -1;
+        this.bossName = "";
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getNumber() {
+        return number;
+    }
+
+    public int addRoom(Room room) {
+        if (room == null) {
+            throw new IllegalArgumentException("Нельзя добавить пустую комнату");
         }
-        this.room = new Room();
-        System.out.println("Создан уровень: " + this.name);
+        rooms.add(room);
+        return rooms.size() - 1;
     }
 
-    public void placeEnemyInLevel(BaseEnemy enemy) {
-        this.room.setEnemy(enemy);
+    public void linkRooms(int first, int second) {
+        if (!isValidRoom(first) || !isValidRoom(second) || first == second) {
+            return;
+        }
+        rooms.get(first).addNeighbor(second);
+        rooms.get(second).addNeighbor(first);
     }
 
-    public void describe() {
-        System.out.println("Уровень [" + name + "]");
-        room.describe();
+    public int getRoomCount() {
+        return rooms.size();
     }
 
-    public void explore() {
-        System.out.println("Игрок исследует уровень " + name + "...");
-        room.attackEnemy(15);
+    public boolean isValidRoom(int index) {
+        return index >= 0 && index < rooms.size();
     }
 
-    @Override
-    public String toString() {
-        return "Уровень [" + name + "] -> " + room;
+    public Room getRoom(int index) {
+        if (!isValidRoom(index)) {
+            throw new IndexOutOfBoundsException("Неверный индекс комнаты");
+        }
+        return rooms.get(index);
+    }
+
+    public int getStartRoom() {
+        return startRoom;
+    }
+
+    public void setStartRoom(int index) {
+        startRoom = index;
+    }
+
+    public int getBossRoom() {
+        return bossRoom;
+    }
+
+    public void setBossRoom(int index) {
+        bossRoom = index;
+    }
+
+    public String getBossName() {
+        return bossName;
+    }
+
+    public void setBossName(String name) {
+        bossName = name;
     }
 }

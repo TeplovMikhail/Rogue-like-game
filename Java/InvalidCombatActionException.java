@@ -1,5 +1,5 @@
-public class InvalidCombatActionException extends RuntimeException {
-    public InvalidCombatActionException(String message) {
-        super("Нарушение боевого правила: " + message);
+public class InvalidCombatActionException extends CombatRuleException {
+    public InvalidCombatActionException(String detail) {
+        super("Нарушение боевого правила: " + detail);
     }
 }

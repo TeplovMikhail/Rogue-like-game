@@ -1,41 +1,74 @@
 import java.util.Locale;
-import java.util.Objects;
 
-public record Gold(long copper) implements Comparable<Gold> {
-    public static Gold of(long gold, int copper) {
-        return new Gold(gold * 100L + copper);
+public final class Gold implements Comparable<Gold> {
+    private final long copper;
+
+    public Gold() {
+        this.copper = 0L;
+    }
+
+    public Gold(long gold) {
+        this(gold, 0);
+    }
+
+    public Gold(long gold, int copper) {
+        this.copper = gold * 100L + copper;
+    }
+
+    private Gold(long copper, boolean raw) {
+        this.copper = copper;
     }
 
     public static Gold of(long gold) {
-        return of(gold, 0);
+        return new Gold(gold);
     }
 
-    public long goldPart() {
+    public static Gold of(long gold, int copper) {
+        return new Gold(gold, copper);
+    }
+
+    public long getGoldPart() {
         return copper / 100L;
     }
 
-    public int copperPart() {
-        return (int) Math.abs(copper % 100L);
+    public long getCopperPart() {
+        return copper % 100L;
+    }
+
+    public long totalCopper() {
+        return copper;
     }
 
     public Gold plus(Gold other) {
-        Objects.requireNonNull(other, "other");
-        return new Gold(this.copper + other.copper);
+        return new Gold(copper + other.copper, true);
+    }
+
+    public Gold minus(Gold other) {
+        return new Gold(copper - other.copper, true);
     }
 
     public Gold times(int multiplier) {
-        return new Gold(this.copper * multiplier);
+        return new Gold(copper * multiplier, true);
     }
 
     @Override
     public int compareTo(Gold other) {
-        Objects.requireNonNull(other, "other");
-        return Long.compare(this.copper, other.copper);
+        return Long.compare(copper, other.copper);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Gold money && copper == money.copper;
+    }
+
+    @Override
+    public int hashCode() {
+        return Long.hashCode(copper);
     }
 
     @Override
     public String toString() {
-        long absCopper = Math.abs(copper);
+        long absCopper = copper < 0 ? -copper : copper;
         String sign = copper < 0 ? "-" : "";
         return String.format(Locale.ROOT, "%s%d,%02d зол.", sign, absCopper / 100L, absCopper % 100L);
     }
