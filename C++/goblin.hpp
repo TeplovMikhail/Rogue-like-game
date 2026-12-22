@@ -1,9 +1,8 @@
 #pragma once
 
 #include "base_enemy.hpp"
-#include "i_damageable.hpp"
 
-class Goblin : public BaseEnemy, public IDamageable
+class Goblin : public BaseEnemy
 {
 private:
     int m_agility{ 1 };
@@ -26,11 +25,6 @@ public:
     [[nodiscard]] int CalculateAttackDamage() const override;
     [[nodiscard]] std::unique_ptr<BaseEnemy> Clone() const override;
     [[nodiscard]] std::string Describe() const override;
-
-    [[nodiscard]] std::string GetCategoryTag() const { return "Goblin (скрыто от BaseEnemy)"; }
-
-    void ReceiveDamage(int amount) override;
-    [[nodiscard]] bool CanReceiveDamage() const noexcept override;
 
     [[nodiscard]] int GetAgility() const noexcept
     {
