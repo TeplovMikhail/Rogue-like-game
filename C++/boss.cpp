@@ -1,6 +1,6 @@
 #include "boss.hpp"
+#include "attack_strategies.hpp"
 
-#include <iostream>
 #include <utility>
 
 Boss::Boss(
@@ -14,33 +14,27 @@ Boss::Boss(
     : BaseEnemy{ name, health, damage, std::move(loot), std::move(strategy) }
     , m_title{ title.empty() ? "Владыка" : title }
     , m_rageMultiplier{ rageMultiplier > 0 ? rageMultiplier : 1 }
-{
-    std::cout << "  [Конструктор Boss] Титул: " << m_title << "\n";
-}
+{}
 
 Boss::Boss()
     : BaseEnemy{}
     , m_title{ "Безымянный босс" }
     , m_rageMultiplier{ 2 }
-{
-    std::cout << "  [Конструктор Boss по умолчанию]\n";
-}
+{}
 
 Boss::Boss(const Boss& other)
     : BaseEnemy{ other }
     , m_title{ other.m_title }
     , m_rageMultiplier{ other.m_rageMultiplier }
-{
-    std::cout << "  [Копирование Boss]\n";
-}
+    , m_enraged{ other.m_enraged }
+{}
 
 Boss::Boss(Boss&& other) noexcept
     : BaseEnemy{ std::move(other) }
     , m_title{ std::move(other.m_title) }
     , m_rageMultiplier{ other.m_rageMultiplier }
-{
-    std::cout << "  [Перемещение Boss]\n";
-}
+    , m_enraged{ other.m_enraged }
+{}
 
 Boss& Boss::operator=(const Boss& other)
 {
@@ -51,6 +45,7 @@ Boss& Boss::operator=(const Boss& other)
     BaseEnemy::operator=(other);
     m_title          = other.m_title;
     m_rageMultiplier = other.m_rageMultiplier;
+    m_enraged        = other.m_enraged;
     return *this;
 }
 
@@ -63,13 +58,11 @@ Boss& Boss::operator=(Boss&& other) noexcept
     BaseEnemy::operator=(std::move(other));
     m_title          = std::move(other.m_title);
     m_rageMultiplier = other.m_rageMultiplier;
+    m_enraged        = other.m_enraged;
     return *this;
 }
 
-Boss::~Boss() noexcept
-{
-    std::cout << "  [Деструктор ~Boss] #" << GetId() << "\n";
-}
+Boss::~Boss() noexcept = default;
 
 int Boss::CalculateAttackDamage() const
 {
@@ -89,12 +82,17 @@ std::string Boss::Describe() const
            + " (удар: " + std::to_string(CalculateAttackDamage()) + ")";
 }
 
-void Boss::ReceiveDamage(int amount)
+bool Boss::TryEnrage()
 {
-    TakeDamage(amount);
-}
-
-bool Boss::CanReceiveDamage() const noexcept
-{
-    return IsAlive();
+    if (m_enraged || !IsAlive())
+    {
+        return false;
+    }
+    if (GetHealth() * 2 > GetMaxHealth())
+    {
+        return false;
+    }
+    m_enraged = true;
+    SetAttackStrategy(std::make_unique<BerserkAttackStrategy>(2));
+    return true;
 }
